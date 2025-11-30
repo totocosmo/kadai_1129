@@ -1,0 +1,145 @@
+body {
+  font-family: sans-serif;
+  margin: 20px;
+  max-width: 800px;
+  margin: auto;
+  background-color: #e6f2ff; /* 薄いブルー背景 */
+}
+
+h1 {
+  margin-bottom: 20px;
+  text-align: center; /* タイトル中央 */
+  font-size: 28px;
+}
+
+.input-area {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+#title {
+  width: 100%;          /* タイトル欄を拡張 */
+  padding: 8px;
+  font-size: 16px;
+}
+
+#text {
+  width: 100%;          /* 本文をさらに拡張 */
+  height: 120px;        /* 高さを大きく */
+  padding: 8px;
+  font-size: 15px;
+}
+
+label {
+  font-size: 14px;
+  margin-right: 10px;
+}
+
+#start, #due {
+  width: 120px;         /* 開始日・期日は小さめ */
+  padding: 4px;
+  font-size: 13px;
+}
+
+#priority {
+  padding: 4px;
+  font-size: 14px;
+}
+
+.button-area {
+  display: flex;
+  gap: 10px;
+  margin: 15px 0;
+  justify-content: center;
+}
+
+#error-message {
+  color: red;
+  font-weight: bold;
+  margin-top: 10px;
+}
+
+
+#save {
+  padding: 8px 16px;
+  font-size: 15px;
+  background-color: #4CAF50;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+#save:hover {
+  background-color: #45a049;
+}
+
+.sort-area {
+  margin: 15px 0;
+  text-align: center;
+}
+
+.sort-btn {
+  margin: 5px;
+  padding: 6px 12px;
+  font-size: 14px;
+}
+
+#list {
+  margin-top: 20px;
+  list-style: none;
+  padding: 0;
+}
+
+#list li {
+  margin-bottom: 10px;
+  padding: 8px;
+  border-bottom: 1px solid #ddd;
+}
+
+.completed {
+  text-decoration: line-through;
+  color: gray;
+}
+
+.priority {
+  color: gold;
+}
+
+.delete-btn {
+  cursor: pointer;
+  color: red;
+  margin-left: 10px;
+}
+
+#medal-area {
+  margin-top: 20px;
+  font-size: 18px;
+  text-align: center;
+}
+
+footer {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 14px;
+  color: #555;
+}
+
+/* 全削除ボタンをフッターの下に配置＋余白 */
+#clear {
+  display: block;
+  margin: 30px auto 0 auto; /* 上に30px余白を入れて中央配置 */
+  padding: 8px 16px;
+  font-size: 15px;
+  background-color: #f44336;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+#clear:hover {
+  background-color: #d32f2f;
+}

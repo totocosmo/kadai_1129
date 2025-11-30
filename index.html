@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>やることメモ</title>
+  <!-- jQuery本体 -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <!-- jQuery UI (datepicker用) -->
+  <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+  <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+
+  <link rel="stylesheet" href="css/kadai.css">
+  <style>
+    body { font-family: sans-serif; margin: 20px; }
+    h1 { margin-bottom: 10px; }
+    .completed { text-decoration: line-through; color: gray; }
+    .priority { color: gold; }
+    .delete-btn { cursor: pointer; color: red; margin-left: 10px; }
+    .sort-btn { margin: 5px; }
+    #medal-area { margin-top: 10px; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <h1>やることメモ</h1>
+
+  <main>
+    <div class="input-area">
+      <input id="title" type="text" placeholder="タイトルを入力">
+      <textarea id="text" placeholder="本文を入力"></textarea>
+      <label>開始日: <input id="start" type="text"></label>
+      <label>　期日: <input id="due" type="text"></label>
+      <label>優先度:
+        <select id="priority">
+          <option value="1">⭐</option>
+          <option value="2">⭐⭐</option>
+          <option value="3">⭐⭐⭐</option>
+          <option value="4">⭐⭐⭐⭐</option>
+          <option value="5">⭐⭐⭐⭐⭐</option>
+        </select>
+      </label>
+    </div>
+    <div id="error-message" style="color:red; margin-top:10px;"></div>    
+
+    <div class="button-area">
+      <button id="save">登録する</button>
+    </div>
+
+    <div class="sort-area">
+      <button class="sort-btn" id="sort-priority">優先度順</button>
+      <button class="sort-btn" id="sort-start">開始日順</button>
+      <button class="sort-btn" id="sort-due">期日順</button>
+    </div>
+  </main>
+
+  <ul id="list"></ul>
+
+  <div id="medal-area">
+    <span id="medal-count">🏅 0</span>
+  </div>
+
+  <footer>期日前に完了してメダルを増やそう</footer>
+  <div class="clear-area">
+  <button id="clear">全削除</button>
+
+
+  <!-- 効果音 -->
+  <audio id="complete-sound" src="sounds/good.mp3" preload="auto"></audio>
+
+  <script>
+// メダル数だけまとめて保存
+let medals = Number(localStorage.getItem("medals")) || 0;
+$("#medal-count").text("🏅 " + medals);
+
+// Datepicker
+$(function() {
+  $("#start").datepicker({ dateFormat: "yy-mm-dd" });
+  $("#due").datepicker({ dateFormat: "yy-mm-dd" });
+});
+
+// タスク描画
+function renderTasks() {
+  $("#list").empty();
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key.startsWith("task_")) {
+      const task = JSON.parse(localStorage.getItem(key));
+      const stars = "⭐".repeat(task.priority);
+      const checked = task.done ? "checked" : "";
+      const html = `
+        <li>
+          <input type="checkbox" class="done" data-key="${key}" ${checked}>
+          <span class="${task.done ? 'completed' : ''}">${task.title} - ${task.text}</span><br>
+          <small>開始日: ${task.start} / 期日: ${task.due}</small><br>
+          <span class="priority">${stars}</span>
+          <span class="delete-btn" data-key="${key}">🗑</span>
+        </li>
+      `;
+      $("#list").append(html);
+    }
+  }
+  console.log("タスク描画完了");
+}
+
+// 初期表示
+renderTasks();
+
+// セーブ
+$("#save").on("click", function () {
+  const title = $("#title").val();
+  const text = $("#text").val();
+  const start = $("#start").val();
+  const due = $("#due").val();
+  const priority = $("#priority").val();
+
+  if (title === "") {
+    console.log("セーブ失敗: タイトル未入力");
+    return;
+  }
+
+  const newTask = { title, text, start, due, priority: Number(priority), done: false };
+
+  // キーを「task_期日_優先度_タイムスタンプ」で作成
+  const id = Date.now(); // タイムスタンプで一意化
+  const key = `task_${due}_${priority}_${id}`;
+
+  localStorage.setItem(key, JSON.stringify(newTask));
+  console.log("タスク追加:", key, newTask);
+
+  renderTasks();
+
+  $("#title").val(""); $("#text").val(""); $("#start").val(""); $("#due").val("");
+});
+
+// 全削除
+$("#clear").on("click", function () {
+  const keysToDelete = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key.startsWith("task_")) {
+      keysToDelete.push(key);
+    }
+  }
+  keysToDelete.forEach(k => localStorage.removeItem(k));
+  console.log("全削除実行: タスクキー削除");
+  renderTasks();
+
+  // メダルもリセット
+  medals = 0;
+  localStorage.setItem("medals", medals);
+  $("#medal-count").text("🏅 " + medals);
+  console.log("メダル数リセット:", medals);
+
+});
+
+// 個別削除
+$(document).on("click", ".delete-btn", function () {
+  const key = $(this).data("key");
+  localStorage.removeItem(key);
+  console.log("削除対象タスク:", key);
+  renderTasks();
+});
+
+// 完了チェック
+$(document).on("change", ".done", function () {
+  const key = $(this).data("key");
+  const task = JSON.parse(localStorage.getItem(key));
+  task.done = this.checked;
+
+  if (this.checked) {
+    document.getElementById("complete-sound").play();
+    console.log("タスク完了音を再生:", task.title);
+
+    const today = new Date();
+    const due = new Date(task.due);
+
+    if (today <= due) {
+      alert("Good！期日前に完了しました！");
+      medals++;
+      localStorage.setItem("medals", medals);
+      $("#medal-count").text("🏅 " + medals);
+      console.log("メダル獲得！現在のメダル数:", medals);
+    } else {
+      console.log("完了したけど期日を過ぎています:", task.title);
+    }
+  }
+
+  localStorage.setItem(key, JSON.stringify(task));
+  renderTasks();
+});
+
+// 並び替え用ヘルパー
+function getAllTasks() {
+  const tasks = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key.startsWith("task_")) {
+      tasks.push({ key, ...JSON.parse(localStorage.getItem(key)) });
+    }
+  }
+  return tasks;
+}
+
+// 並び替え：優先度順
+$("#sort-priority").on("click", function () {
+  const tasks = getAllTasks().sort((a, b) => b.priority - a.priority);
+  $("#list").empty();
+  tasks.forEach(task => {
+    const stars = "⭐".repeat(task.priority);
+    const checked = task.done ? "checked" : "";
+    const html = `
+      <li>
+        <input type="checkbox" class="done" data-key="${task.key}" ${checked}>
+        <span class="${task.done ? 'completed' : ''}">${task.title} - ${task.text}</span><br>
+        <small>開始日: ${task.start} / 期日: ${task.due}</small><br>
+        <span class="priority">${stars}</span>
+        <span class="delete-btn" data-key="${task.key}">🗑</span>
+      </li>
+    `;
+    $("#list").append(html);
+  });
+  console.log("優先度順に並び替え");
+});
+
+// 並び替え：開始日順
+$("#sort-start").on("click", function () {
+  const tasks = getAllTasks().sort((a, b) => new Date(a.start) - new Date(b.start));
+  $("#list").empty();
+  tasks.forEach(task => {
+    const stars = "⭐".repeat(task.priority);
+    const checked = task.done ? "checked" : "";
+    const html = `
+      <li>
+        <input type="checkbox" class="done" data-key="${task.key}" ${checked}>
+        <span class="${task.done ? 'completed' : ''}">${task.title} - ${task.text}</span><br>
+        <small>開始日: ${task.start} / 期日: ${task.due}</small><br>
+        <span class="priority">${stars}</span>
+        <span class="delete-btn" data-key="${task.key}">🗑</span>
+      </li>
+    `;
+    $("#list").append(html);
+  });
+  console.log("開始日順に並び替え");
+});
+
+// 並び替え：期日順
+$("#sort-due").on("click", function () {
+  const tasks = getAllTasks().sort((a, b) => new Date(a.due) - new Date(b.due));
+  $("#list").empty();
+  tasks.forEach(task => {
+    const stars = "⭐".repeat(task.priority);
+    const checked = task.done ? "checked" : "";
+    const html = `
+      <li>
+        <input type="checkbox" class="done" data-key="${task.key}" ${checked}>
+        <span class="${task.done ? 'completed' : ''}">${task.title} - ${task.text}</span><br>
+        <small>開始日: ${task.start} / 期日: ${task.due}</small><br>
+        <span class="priority">${stars}</span>
+        <span class="delete-btn" data-key="${task.key}">🗑</span>
+      </li>
+    `;
+    $("#list").append(html);
+  });
+  console.log("期日順に並び替え");
+});
+</script>
+
+</body>
+</html>
